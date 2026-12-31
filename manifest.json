@@ -24,6 +24,12 @@
       "title": "Cookie",
       "description": "Twitter cookie",
       "type": "string"
+    },
+    {
+      "name": "publicFallback",
+      "title": "Public post fallback (FxTwitter)",
+      "description": "Off by default. On missing metadata, send the post ID to api.fxtwitter.com, even if the post might be private.",
+      "type": "boolean"
     }
   ]
 }
