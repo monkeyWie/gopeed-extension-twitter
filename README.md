@@ -20,7 +20,9 @@ To download sensitive or nsfw content, need to config cookie, you can refer to [
 
 ### Optional fallback for missing tweet metadata
 
-If X omits the post metadata and the downloader fails while reading `reply_count`, you can enable **Public post fallback (FxTwitter)** for public posts. This setting is off by default. Once enabled, every matching failure sends the numeric post ID to `api.fxtwitter.com`, a third-party service that can see the request IP. The extension cannot tell whether the post is public before sending its ID. Leave this disabled if you handle private links. The fallback never receives your X cookie or the original link. Its download URLs must point to X media hosts. The normal resolver still runs first.
+The normal downloader runs first. It reads the ID after `/status/` so handles beginning with digits work without a third-party lookup. If X returns an empty post (`Tweet not found!`) or omits the metadata needed to read `reply_count`, **Public post fallback (FxTwitter)** can try to recover media from a public post. It is off by default. Explicit access restrictions, rate limits and other request errors do not trigger the fallback.
+
+Enabling this option sends the numeric post ID to `api.fxtwitter.com`. This third party can see your IP address. The extension cannot tell whether the post is private before sending its ID, so leave this off if you handle private links. It does not forward the original URL or your X cookie. Only matching post IDs and X media hosts are accepted.
 
 ## Useful Links
 
@@ -36,3 +38,5 @@ pnpm build
 pnpm test
 pnpm smoke "https://x.com/JayPlayDota/status/1722130386980085783"
 ```
+
+The pnpm patch for `twitter-downloader@1.1.5` extracts the status ID and marks missing metadata before the dependency discards the original response. Review this distinction when upgrading the dependency. Run the tests against the rebuilt bundle.

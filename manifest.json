@@ -31,7 +31,7 @@
     {
       "name": "publicFallback",
       "title": "Public post fallback (FxTwitter)",
-      "description": "Off by default. On missing metadata, send the post ID to api.fxtwitter.com, even if the post might be private.",
+      "description": "Off by default. If X returns no post or no metadata, send the ID to api.fxtwitter.com. This may include private post IDs.",
       "type": "boolean"
     }
   ],

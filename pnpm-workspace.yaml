@@ -1,0 +1,2 @@
+patchedDependencies:
+  twitter-downloader@1.1.5: patches/twitter-downloader@1.1.5.patch

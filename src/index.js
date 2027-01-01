@@ -54,18 +54,21 @@ function resolveSuffixByContentType(contentType) {
   return parts[parts.length - 1];
 }
 
-// Some X responses omit the legacy tweet object. twitter-downloader reports
-// this as a TypeError while collecting statistics, before it reads the media.
+// Only the pinned downloader can distinguish empty metadata from GraphQL
+// access errors. Never decide whether to send a post ID based on error text.
 async function resolveTweet(url) {
   const response = await TwitterDL(url.toString(), { cookie: gopeed.settings.cookie?.trim() });
-  if (response.status === 'success' || !/\breply_count\b/.test(response.message || '')) {
-    return response;
-  }
+  if (response.status !== 'error' || response.missingMetadata !== true) return response;
 
   const unavailable = { status: 'error', message: 'Tweet metadata unavailable. Check whether the post is public.' };
   const match = /^\/(?:\w+|i\/web)\/status\/(\d{1,20})(?:\/(?:photo|video)\/[1-9]\d*)?\/?$/.exec(url.pathname);
-  if (!['true', '1'].includes(String(gopeed.settings.publicFallback)) || url.hostname !== 'twitter.com' || !match) {
-    return unavailable;
+  if (url.hostname !== 'twitter.com' || !match) return unavailable;
+  const setting = gopeed.settings.publicFallback;
+  if (setting !== true && setting !== 'true' && setting !== 1 && setting !== '1') {
+    return {
+      status: 'error',
+      message: response.message + ' For public posts, you can enable Public post fallback (FxTwitter) in settings.',
+    };
   }
 
   // Only the public status ID leaves the resolver. No URL parameters, X
