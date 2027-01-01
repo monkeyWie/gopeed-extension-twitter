@@ -42,8 +42,8 @@ function extension({ enabled, result = {}, items = [photo], statusId = id, statu
   runInNewContext(bundle, { URL, URLSearchParams, setTimeout, clearTimeout, XMLHttpRequest: MockXHR, fetch, gopeed, MessageError: Error });
   return {
     requests, downloaderHosts,
-    async resolve(url = normalLink) {
-      const ctx = { req: { url } };
+    async resolve(url = normalLink, browser) {
+      const ctx = { req: { url, browser } };
       await resolve(ctx);
       return ctx.res;
     },
@@ -101,4 +101,27 @@ test('rejects wrong IDs, failed requests and untrusted media URLs', async () => 
     await assert.rejects(app.resolve(), /Tweet metadata unavailable/);
     assert.equal(app.requests.length, 1);
   }
+});
+
+test('the browser media picker can use the opt-in fallback without forwarding the page URL', async () => {
+  const { browser } = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8'));
+  const [media] = browser.anchors;
+  const app = extension({ enabled: true });
+  const result = await app.resolve(normalLink, { anchor: { id: media.id } });
+  assert.equal(result.files.length, 1);
+  assert.equal(result.files[0].req.url, photo.url);
+  assert.equal(app.requests.length, 1);
+  assert.equal(app.requests[0].url, 'https://api.fxtwitter.com/2/status/' + id);
+});
+
+test('a successful primary response never calls the opt-in fallback', async () => {
+  const result = {
+    legacy: { id_str: id, entities: { media: [{ type: 'photo', media_url_https: photo.url }] } },
+    views: { count: '1' },
+    core: { user_results: { result: { legacy: {} } } },
+  };
+  const app = extension({ enabled: true, result });
+  const res = await app.resolve();
+  assert.equal(res.files[0].req.url, photo.url);
+  assert.equal(app.requests.length, 0);
 });
