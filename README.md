@@ -21,3 +21,14 @@ To download sensitive or nsfw content, need to config cookie, you can refer to [
 ## Useful Links
 
 - [How to develop a gopeed extension](https://docs.gopeed.com/dev-extension.html)
+
+## Development
+
+Use Node.js 22.12+ and pnpm 10. Rspack emits `dist/index.js`. The optional smoke test resolves a live public URL with Gopeed. Set `GOPEED_CLI` to use a local binary.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm test
+pnpm smoke "https://x.com/JayPlayDota/status/1722130386980085783"
+```
