@@ -4,13 +4,18 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  twitter-downloader@1.1.5:
+    hash: 85a98cc773887cf21550e521edd49fc312032d50c7a8d88fb48e59f33e6d4755
+    path: patches/twitter-downloader@1.1.5.patch
+
 importers:
 
   .:
     dependencies:
       twitter-downloader:
         specifier: 1.1.5
-        version: 1.1.5
+        version: 1.1.5(patch_hash=85a98cc773887cf21550e521edd49fc312032d50c7a8d88fb48e59f33e6d4755)
     devDependencies:
       '@gopeed/rspack-plugin':
         specifier: 2.1.0
@@ -2303,7 +2308,7 @@ snapshots:
 
   tty-browserify@0.0.1: {}
 
-  twitter-downloader@1.1.5:
+  twitter-downloader@1.1.5(patch_hash=85a98cc773887cf21550e521edd49fc312032d50c7a8d88fb48e59f33e6d4755):
     dependencies:
       axios: 1.23.0
     transitivePeerDependencies:

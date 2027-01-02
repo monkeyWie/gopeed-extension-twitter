@@ -1,0 +1,63 @@
+diff --git a/lib/utils/getResponse.js b/lib/utils/getResponse.js
+index bb0b61b3ed07d86f2b9eebbeafe8db6f5ef53722..ca8f5eb532077a5b531e8d4d4d176949d96fcdd3 100644
+--- a/lib/utils/getResponse.js
++++ b/lib/utils/getResponse.js
+@@ -37,7 +37,8 @@ const millsToMinutesAndSeconds = (millis) => {
+     return `${minutes}:${Number(seconds) < 10 ? "0" : ""}${seconds}`;
+ };
+ const TwitterDL = (url, config) => new Promise(async (resolve, reject) => {
+-    const id = url.match(/\/([\d]+)/);
++    // A handle may start with digits. Only the status path identifies the post.
++    const id = url.split(/[?#]/, 1)[0].match(/\/status\/(\d{1,20})(?:\/|$)/i);
+     const regex = /^(https?:\/\/)?(www\.)?(m\.)?twitter\.com\/\w+/;
+     if (!regex.test(url))
+         return reject("Invalid twitter url!");
+@@ -65,21 +66,41 @@ const TwitterDL = (url, config) => new Promise(async (resolve, reject) => {
+         },
+     })
+         .then(({ data }) => {
+-        if (!data.data.tweetResult?.result) {
++        const envelope = data?.data?.tweetResult;
++        const item = envelope?.result;
++        const wrapped = item?.__typename === "TweetWithVisibilityResults";
++        const result = wrapped ? item.tweet : item;
++        if (item?.reason === "NsfwLoggedOut" || result?.reason === "NsfwLoggedOut") {
+             return resolve({
+                 status: "error",
+-                message: "Tweet not found!",
++                message: "This tweet contains sensitive content!",
+             });
+         }
+-        if (data.data.tweetResult.result?.reason === "NsfwLoggedOut") {
++        // Access errors and missing metadata can both arrive with HTTP 200.
++        // Signal only a plain empty result. Unknown shapes fail closed.
++        if (!result?.legacy) {
++            const isRecord = (v) => v && typeof v === "object" && !Array.isArray(v);
++            const hasError = (v) => v?.error || v?.reason || v?.tombstone ||
++                v?.unavailable || v?.tweetInterstitial ||
++                (Array.isArray(v?.errors) ? v.errors.length > 0 : !!v?.errors);
++            const cleanEnvelope = envelope == null || (isRecord(envelope) &&
++                (!envelope.__typename || ["TweetResult", "TweetResults"].includes(envelope.__typename)));
++            const cleanResult = item == null || (isRecord(item) &&
++                (!item.__typename || item.__typename === "Tweet") &&
++                (!item.rest_id || item.rest_id === id[1]));
++            const knownResponse = isRecord(data) && Object.keys(data).every(
++                (key) => key === "data" || key === "errors" || key === "extensions"
++            );
++            if (!knownResponse || !isRecord(data.data) || !("tweetResult" in data.data) ||
++                !cleanEnvelope || !cleanResult || [data, data.data, envelope, item].some(hasError)) {
++                return resolve({status: "error", message: "X returned an error or restricted this post."});
++            }
+             return resolve({
+                 status: "error",
+-                message: "This tweet contains sensitive content!",
++                missingMetadata: true,
++                message: item ? "Tweet metadata unavailable." : "Tweet not found!",
+             });
+         }
+-        const result = data.data.tweetResult.result.__typename === "TweetWithVisibilityResults"
+-            ? data.data.tweetResult.result.tweet
+-            : data.data.tweetResult.result;
+         const statistics = {
+             replieCount: result.legacy.reply_count,
+             retweetCount: result.legacy.retweet_count,
